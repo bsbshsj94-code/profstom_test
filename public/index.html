@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Профилактическая стоматология — Тестирование</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef6ff',
+              100: '#d9ebff',
+              200: '#bcddff',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+            },
+            teal: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              600: '#0d9488',
+              700: '#0f766e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .option-btn {
+      transition: all 0.15s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    .modal-backdrop {
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- Экран проверки подписки (перекрывает тест, пока доступ не подтверждён) -->
+  <div id="gateScreen" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-50 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-blue-600 to-teal-600 text-white flex items-center justify-center text-2xl">🦷</div>
+      <h2 id="gateTitle" class="text-lg font-bold text-slate-900">Проверяем доступ…</h2>
+      <p id="gateText" class="text-sm text-slate-600">Подождите несколько секунд.</p>
+      <div class="space-y-2.5">
+        <button id="gateSubscribeBtn" type="button" class="hidden w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition">Подписаться на канал</button>
+        <button id="gateCheckBtn" type="button" class="hidden w-full py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-sm transition disabled:opacity-50">Проверить подписку</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-teal-600 text-white flex items-center justify-center shadow-sm group-hover:shadow transition">
+          <i data-lucide="stethoscope" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Профилактическая стоматология</div>
+          <div class="text-xs text-slate-500 hidden sm:block">Интерактивный тренажёр · 450 вопросов</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="headerStatsPill" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 text-xs font-medium text-slate-700">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-blue-600"></i>
+          <span id="headerStatsText">Пройдено: 0 / 450</span>
+        </div>
+        <button id="resetProgressBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Сбросить прогресс</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- VIEW 1: DASHBOARD -->
+    <section id="dashboardView" class="space-y-6">
+      <!-- Overall Progress + Exam Banner -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+        <!-- Progress Summary Card -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-3 mb-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">
+                <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+                Учебный прогресс
+              </span>
+              <span id="overallPercentLabel" class="text-sm font-bold text-blue-600">0%</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mb-1">База вопросов для подготовки</h1>
+            <p class="text-sm text-slate-600 mb-4">
+              Все 450 вопросов разделены на 9 блоков по 50 вопросов. Выбирайте учебный блок или проверьте знания в режиме экзамена.
+            </p>
+          </div>
+
+          <div class="space-y-3">
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="overallProgressBar" class="h-full bg-gradient-to-r from-blue-600 to-teal-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <span>Изучено блоков: <strong id="completedBlocksCount" class="text-slate-900">0 из 9</strong></span>
+              <span>Средняя точность: <strong id="overallAccuracy" class="text-slate-900">—</strong></span>
+              <span>Вопросов в базе: <strong class="text-slate-900">450</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Exam Mode Card -->
+        <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col justify-between relative overflow-hidden">
+          <div class="relative z-10">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/15 text-blue-100 mb-3">
+              <i data-lucide="award" class="w-3.5 h-3.5"></i>
+              Итоговый контроль
+            </div>
+            <h2 class="text-xl font-bold mb-1.5">Режим «Экзамен»</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+              50 случайных вопросов из всей базы (1–450) со случайным порядком вариантов ответа.
+            </p>
+          </div>
+          <div class="relative z-10 space-y-2.5">
+            <div id="lastExamBadge" class="hidden text-xs text-blue-200 bg-white/10 rounded-lg px-3 py-1.5"></div>
+            <button id="startExamBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-blue-500 hover:bg-blue-400 active:bg-blue-600 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              Начать экзамен (50 вопросов)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search / Filter Header for Blocks -->
+      <div class="flex items-center justify-between gap-3 pt-1">
+        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="layers" class="w-5 h-5 text-blue-600"></i>
+          Учебные блоки
+        </h2>
+        <span class="text-xs sm:text-sm text-slate-500">По 50 вопросов в каждом блоке</span>
+      </div>
+
+      <!-- 9 Block Cards Grid -->
+      <div id="blocksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- VIEW 2: QUIZ RUNNER -->
+    <section id="quizView" class="hidden space-y-5">
+      <!-- Top Runner Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <button id="exitQuizBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              К блокам
+            </button>
+            <div>
+              <div id="quizTitleLabel" class="text-sm sm:text-base font-bold text-slate-900">Блок 1</div>
+              <div id="quizModeBadge" class="text-xs text-slate-500">С мгновенной проверкой</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="text-right">
+              <div id="quizCounterLabel" class="text-sm font-bold text-slate-900">1 / 50</div>
+              <div id="quizTimerLabel" class="text-xs text-slate-500 font-mono">00:00</div>
+            </div>
+            <button id="finishEarlyBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
+              Завершить
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="quizProgressBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 2%"></div>
+        </div>
+
+        <!-- Question Number Navigator -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1.5">
+            <span>Навигация по вопросам</span>
+            <span id="answeredCountLabel">Отвечено: 0 из 50</span>
+          </div>
+          <div id="questionNavGrid" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto py-0.5"></div>
+        </div>
+      </div>
+
+      <!-- Active Question Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="questionMetaBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+            Вопрос #1
+          </span>
+          <span id="questionSectionBadge" class="text-xs font-medium text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">
+            Тестовые вопросы
+          </span>
+        </div>
+
+        <h2 id="questionText" class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed"></h2>
+
+        <!-- 5 Options Container -->
+        <div id="optionsContainer" class="space-y-2.5"></div>
+
+        <!-- Instant Feedback Banner -->
+        <div id="instantFeedbackBox" class="hidden rounded-xl p-4 border text-sm"></div>
+
+        <!-- Bottom Navigation -->
+        <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <button id="prevQuestionBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            Назад
+          </button>
+
+          <button id="nextQuestionBtn" type="button" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition">
+            <span id="nextBtnText">Следующий</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: RESULTS & REVIEW -->
+    <section id="resultsView" class="hidden space-y-6">
+      <!-- Result Summary Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div class="space-y-2">
+            <span id="resultSubtitleBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">
+              Итоги тестирования
+            </span>
+            <h2 id="resultHeadline" class="text-2xl sm:text-3xl font-extrabold text-slate-900">Результат: 0 из 50</h2>
+            <p id="resultDescription" class="text-sm text-slate-600"></p>
+          </div>
+
+          <div class="flex items-center gap-4 shrink-0">
+            <div class="w-24 h-24 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center">
+              <span id="resultPercentBig" class="text-2xl font-extrabold text-blue-600">0%</span>
+              <span class="text-[11px] font-medium text-slate-500">точность</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 mt-6 pt-6 border-t border-slate-100">
+          <div class="rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-center">
+            <div id="resultCorrectCount" class="text-lg sm:text-xl font-bold text-emerald-700">0</div>
+            <div class="text-xs text-emerald-600 font-medium">Правильно</div>
+          </div>
+          <div class="rounded-xl bg-red-50 border border-red-100 p-3 text-center">
+            <div id="resultWrongCount" class="text-lg sm:text-xl font-bold text-red-700">0</div>
+            <div class="text-xs text-red-600 font-medium">Ошибки</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center">
+            <div id="resultTimeSpent" class="text-lg sm:text-xl font-bold text-slate-700">00:00</div>
+            <div class="text-xs text-slate-500 font-medium">Время</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 mt-6">
+          <button id="retrySameBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            Пройти заново
+          </button>
+          <button id="retryMistakesBtn" type="button" class="hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition">
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            Повторить ошибки
+          </button>
+          <button id="backToDashboardBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-medium transition">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            К списку блоков
+          </button>
+        </div>
+      </div>
+
+      <!-- Detailed Review List -->
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-lg font-bold text-slate-900">Подробный разбор ответов</h3>
+          <div class="inline-flex rounded-xl bg-white border border-slate-200 p-1 gap-1">
+            <button type="button" data-review-filter="all" class="review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">Все</button>
+            <button type="button" data-review-filter="wrong" class="review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Ошибки</button>
+            <button type="button" data-review-filter="correct" class="review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Правильные</button>
+          </div>
+        </div>
+        <div id="reviewList" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL 1: CHECK MODE SELECTION -->
+  <div id="modeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="modeModalBadge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 mb-1.5">Блок 1</span>
+          <h3 id="modeModalTitle" class="text-lg font-bold text-slate-900">Выберите режим проверки</h3>
+          <p id="modeModalDesc" class="text-xs sm:text-sm text-slate-500 mt-0.5">50 вопросов · варианты ответов перемешиваются</p>
+        </div>
+        <button id="closeModeModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <button id="chooseInstantBtn" type="button" class="w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 transition group">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+              <i data-lucide="zap" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="font-bold text-slate-900 text-sm sm:text-base group-hover:text-blue-700">С мгновенной проверкой</div>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                Сразу после выбора ответа подсвечивается, правильно или неправильно, с показом точного правильного ответа.
+              </p>
+            </div>
+          </div>
+        </button>
+
+        <button id="chooseDeferredBtn" type="button" class="w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 transition group">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+              <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="font-bold text-slate-900 text-sm sm:text-base group-hover:text-blue-700">Без пометки (результат в конце)</div>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                Во время прохождения правильность не подсвечивается. Полный разбор и итоговый результат откроются только после завершения.
+              </p>
+            </div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: CONFIRMATION (Reset / Finish / Exit) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <i data-lucide="help-circle" class="w-5 h-5"></i>
+        </div>
+        <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900">Подтверждение</h3>
+      </div>
+      <p id="confirmModalText" class="text-sm text-slate-600"></p>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+          Отмена
+        </button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition">
+          Подтвердить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      let QUIZ_DATA = []; // загружается с сервера после проверки подписки
+      const BLOCK_SIZE = 50;
+      const STORAGE_KEY = 'dental_prevention_quiz_v1';
+      const LETTERS = ['А', 'Б', 'В', 'Г', 'Д'];
+
+      // Build 9 blocks strictly of 50 questions each
+      const BLOCKS = [];
+      function buildBlocks() {
+        BLOCKS.length = 0;
+        for (let i = 0; i < QUIZ_DATA.length; i += BLOCK_SIZE) {
+          const slice = QUIZ_DATA.slice(i, i + BLOCK_SIZE);
+          const startNum = i + 1;
+          const endNum = i + slice.length;
+          const sections = [...new Set(slice.map(x => x.section))];
+          BLOCKS.push({
+            id: BLOCKS.length + 1,
+            title: `Блок ${BLOCKS.length + 1}`,
+            range: `${startNum}–${endNum}`,
+            subtitle: sections.join(' · '),
+            questions: slice
+          });
+        }
+      }
+
+      // Persistent progress state
+      let progressState = loadProgress();
+
+      // Pending launch target before mode modal selection
+      let pendingLaunch = null;
+
+      // Active quiz session state
+      let session = null;
+      let timerInterval = null;
+      let reviewFilter = 'all';
+      let confirmCallback = null;
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              blocks: parsed.blocks || {},
+              lastExam: parsed.lastExam || null
+            };
+          }
+        } catch (e) {}
+        return { blocks: {}, lastExam: null };
+      }
+
+      function saveProgress() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(progressState));
+        } catch (e) {}
+      }
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Views switching
+      function showView(viewId) {
+        ['dashboardView', 'quizView', 'resultsView'].forEach(id => {
+          document.getElementById(id).classList.toggle('hidden', id !== viewId);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // Render Dashboard
+      function renderDashboard() {
+        clearTimer();
+        showView('dashboardView');
+
+        const blocksGrid = document.getElementById('blocksGrid');
+        blocksGrid.innerHTML = '';
+
+        let completedBlocks = 0;
+        let totalCorrectSum = 0;
+        let totalQuestionsSum = 0;
+
+        BLOCKS.forEach(block => {
+          const stat = progressState.blocks[block.id];
+          if (stat && stat.completed) {
+            completedBlocks++;
+            totalCorrectSum += stat.bestCorrect;
+            totalQuestionsSum += block.questions.length;
+          }
+
+          const pct = stat ? Math.round((stat.bestCorrect / block.questions.length) * 100) : 0;
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-blue-300 transition flex flex-col justify-between gap-4 cursor-pointer group';
+          card.addEventListener('click', () => openModeModal({ type: 'block', blockId: block.id }));
+
+          const statusBadge = stat
+            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${pct >= 80 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                 <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                 ${stat.bestCorrect}/${block.questions.length} (${pct}%)
+               </span>`
+            : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">Не пройден</span>`;
+
+          card.innerHTML = `
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-600">${block.title}</span>
+                ${statusBadge}
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-900 group-hover:text-blue-700 transition">Вопросы ${block.range}</h3>
+                <p class="text-xs text-slate-500 mt-0.5 line-clamp-2">${escapeHtml(block.subtitle)}</p>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${pct >= 80 ? 'bg-emerald-500' : 'bg-blue-600'} rounded-full transition-all" style="width: ${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-xs font-medium text-slate-600">
+                <span>${block.questions.length} вопросов</span>
+                <span class="text-blue-600 group-hover:translate-x-0.5 transition inline-flex items-center gap-1">
+                  Начать <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </span>
+              </div>
+            </div>
+          `;
+          blocksGrid.appendChild(card);
+        });
+
+        const overallPct = Math.round((completedBlocks / BLOCKS.length) * 100);
+        document.getElementById('overallPercentLabel').textContent = `${overallPct}%`;
+        document.getElementById('overallProgressBar').style.width = `${overallPct}%`;
+        document.getElementById('completedBlocksCount').textContent = `${completedBlocks} из ${BLOCKS.length}`;
+        document.getElementById('overallAccuracy').textContent =
+          totalQuestionsSum > 0 ? `${Math.round((totalCorrectSum / totalQuestionsSum) * 100)}%` : '—';
+
+        const headerPill = document.getElementById('headerStatsPill');
+        headerPill.classList.remove('hidden');
+        document.getElementById('headerStatsText').textContent = `Блоков: ${completedBlocks} / ${BLOCKS.length}`;
+
+        const examBadge = document.getElementById('lastExamBadge');
+        if (progressState.lastExam) {
+          const ex = progressState.lastExam;
+          examBadge.classList.remove('hidden');
+          examBadge.textContent = `Последний экзамен: ${ex.correct} из ${ex.total} (${ex.percent}%)`;
+        } else {
+          examBadge.classList.add('hidden');
+        }
+
+        lucide.createIcons();
+      }
+
+      // Mode Selection Modal
+      function openModeModal(target) {
+        pendingLaunch = target;
+        const badge = document.getElementById('modeModalBadge');
+        const desc = document.getElementById('modeModalDesc');
+
+        if (target.type === 'block') {
+          const block = BLOCKS.find(b => b.id === target.blockId);
+          badge.textContent = `${block.title} (вопросы ${block.range})`;
+          desc.textContent = `${block.questions.length} вопросов · варианты ответов перемешиваются`;
+        } else if (target.type === 'exam') {
+          badge.textContent = 'Режим «Экзамен»';
+          desc.textContent = '50 случайных вопросов из всей базы (450) · варианты перемешиваются';
+        } else if (target.type === 'mistakes') {
+          badge.textContent = 'Работа над ошибками';
+          desc.textContent = `${target.questions.length} вопросов · варианты ответов перемешиваются`;
+        }
+
+        document.getElementById('modeModal').classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function closeModeModal() {
+        document.getElementById('modeModal').classList.add('hidden');
+        pendingLaunch = null;
+      }
+
+      function startSession(checkMode) {
+        if (!pendingLaunch) return;
+        const target = pendingLaunch;
+        closeModeModal();
+
+        let sourceQuestions = [];
+        let title = '';
+
+        if (target.type === 'block') {
+          const block = BLOCKS.find(b => b.id === target.blockId);
+          sourceQuestions = block.questions;
+          title = `${block.title} (${block.range})`;
+        } else if (target.type === 'exam') {
+          sourceQuestions = shuffleArray(QUIZ_DATA).slice(0, 50);
+          title = 'Режим «Экзамен»';
+        } else if (target.type === 'mistakes') {
+          sourceQuestions = target.questions;
+          title = 'Повтор ошибок';
+        }
+
+        const preparedQuestions = sourceQuestions.map(item => {
+          const options = shuffleArray([item.a, ...item.d]);
+          return {
+            id: item.id,
+            section: item.section,
+            q: item.q,
+            correctAnswer: item.a,
+            options: options,
+            selectedIndex: null
+          };
+        });
+
+        session = {
+          target: target,
+          title: title,
+          checkMode: checkMode, // 'instant' | 'deferred'
+          questions: preparedQuestions,
+          currentIndex: 0,
+          elapsedSeconds: 0
+        };
+
+        startTimer();
+        showView('quizView');
+        renderQuiz();
+      }
+
+      function startTimer() {
+        clearTimer();
+        document.getElementById('quizTimerLabel').textContent = '00:00';
+        timerInterval = setInterval(() => {
+          if (!session) return;
+          session.elapsedSeconds++;
+          document.getElementById('quizTimerLabel').textContent = formatTime(session.elapsedSeconds);
+        }, 1000);
+      }
+
+      function clearTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }
+
+      function renderQuiz() {
+        if (!session) return;
+        const qObj = session.questions[session.currentIndex];
+        const total = session.questions.length;
+        const answeredCount = session.questions.filter(q => q.selectedIndex !== null).length;
+
+        document.getElementById('quizTitleLabel').textContent = session.title;
+        document.getElementById('quizModeBadge').textContent =
+          session.checkMode === 'instant' ? 'Режим: С мгновенной проверкой' : 'Режим: Без пометки (результат в конце)';
+        document.getElementById('quizCounterLabel').textContent = `${session.currentIndex + 1} / ${total}`;
+        document.getElementById('answeredCountLabel').textContent = `Отвечено: ${answeredCount} из ${total}`;
+        document.getElementById('quizProgressBar').style.width = `${Math.round(((session.currentIndex + 1) / total) * 100)}%`;
+
+        document.getElementById('questionMetaBadge').textContent = `Вопрос #${qObj.id} в базе`;
+        document.getElementById('questionSectionBadge').textContent = qObj.section;
+        document.getElementById('questionText').textContent = qObj.q;
+
+        // Render question navigator pills
+        const navGrid = document.getElementById('questionNavGrid');
+        navGrid.innerHTML = '';
+        session.questions.forEach((item, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isCurrent = idx === session.currentIndex;
+          let cls = 'w-7 h-7 rounded-lg text-xs font-semibold transition flex items-center justify-center ';
+
+          if (item.selectedIndex !== null) {
+            if (session.checkMode === 'instant') {
+              const isCorrect = item.options[item.selectedIndex] === item.correctAnswer;
+              cls += isCorrect
+                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 '
+                : 'bg-red-100 text-red-800 border border-red-300 ';
+            } else {
+              cls += 'bg-blue-100 text-blue-800 border border-blue-300 ';
+            }
+          } else {
+            cls += 'bg-slate-100 text-slate-600 hover:bg-slate-200 ';
+          }
+
+          if (isCurrent) {
+            cls += 'ring-2 ring-blue-600 ring-offset-1 ';
+          }
+
+          btn.className = cls;
+          btn.textContent = idx + 1;
+          btn.addEventListener('click', () => {
+            session.currentIndex = idx;
+            renderQuiz();
+          });
+          navGrid.appendChild(btn);
+        });
+
+        // Render 5 options
+        const optionsContainer = document.getElementById('optionsContainer');
+        optionsContainer.innerHTML = '';
+        const isLocked = session.checkMode === 'instant' && qObj.selectedIndex !== null;
+
+        qObj.options.forEach((optText, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = isLocked;
+
+          const isSelected = qObj.selectedIndex === idx;
+          const isCorrectOpt = optText === qObj.correctAnswer;
+
+          let cardCls = 'option-btn w-full text-left p-3.5 sm:p-4 rounded-xl border-2 flex items-start gap-3 ';
+          let badgeCls = 'w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ';
+
+          if (session.checkMode === 'instant' && qObj.selectedIndex !== null) {
+            if (isCorrectOpt) {
+              cardCls += 'border-emerald-500 bg-emerald-50 text-emerald-950';
+              badgeCls += 'bg-emerald-600 text-white';
+            } else if (isSelected && !isCorrectOpt) {
+              cardCls += 'border-red-400 bg-red-50 text-red-950';
+              badgeCls += 'bg-red-600 text-white';
+            } else {
+              cardCls += 'border-slate-200 bg-white text-slate-500 opacity-75';
+              badgeCls += 'bg-slate-100 text-slate-500';
+            }
+          } else {
+            if (isSelected) {
+              cardCls += 'border-blue-600 bg-blue-50/70 text-slate-900';
+              badgeCls += 'bg-blue-600 text-white';
+            } else {
+              cardCls += 'border-slate-200 bg-white hover:border-blue-300 hover:bg-slate-50 text-slate-800';
+              badgeCls += 'bg-slate-100 text-slate-600';
+            }
+          }
+
+          btn.className = cardCls;
+          btn.innerHTML = `
+            <span class="${badgeCls}">${LETTERS[idx]}</span>
+            <span class="text-sm sm:text-base leading-snug flex-1">${escapeHtml(optText)}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            if (session.checkMode === 'instant' && qObj.selectedIndex !== null) return;
+            qObj.selectedIndex = idx;
+            renderQuiz();
+          });
+
+          optionsContainer.appendChild(btn);
+        });
+
+        // Instant feedback box
+        const feedbackBox = document.getElementById('instantFeedbackBox');
+        if (session.checkMode === 'instant' && qObj.selectedIndex !== null) {
+          const chosen = qObj.options[qObj.selectedIndex];
+          const isRight = chosen === qObj.correctAnswer;
+          feedbackBox.classList.remove('hidden');
+          if (isRight) {
+            feedbackBox.className = 'rounded-xl p-4 border border-emerald-200 bg-emerald-50 text-emerald-900 text-sm flex items-start gap-2.5';
+            feedbackBox.innerHTML = `
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
+              <div><strong>Верно!</strong> Вы выбрали правильный ответ.</div>
+            `;
+          } else {
+            feedbackBox.className = 'rounded-xl p-4 border border-red-200 bg-red-50 text-red-900 text-sm flex items-start gap-2.5';
+            feedbackBox.innerHTML = `
+              <i data-lucide="x-circle" class="w-5 h-5 text-red-600 shrink-0 mt-0.5"></i>
+              <div>
+                <div class="font-bold">Неверно.</div>
+                <div class="mt-1">Правильный ответ: <span class="font-semibold">${escapeHtml(qObj.correctAnswer)}</span></div>
+              </div>
+            `;
+          }
+        } else {
+          feedbackBox.classList.add('hidden');
+        }
+
+        // Bottom Prev / Next buttons
+        document.getElementById('prevQuestionBtn').disabled = session.currentIndex === 0;
+        const isLast = session.currentIndex === total - 1;
+        document.getElementById('nextBtnText').textContent = isLast ? 'Завершить тест' : 'Следующий';
+
+        lucide.createIcons();
+      }
+
+      function finishSession() {
+        if (!session) return;
+        clearTimer();
+
+        const total = session.questions.length;
+        let correct = 0;
+        const mistakes = [];
+
+        session.questions.forEach(q => {
+          const chosen = q.selectedIndex !== null ? q.options[q.selectedIndex] : null;
+          if (chosen === q.correctAnswer) {
+            correct++;
+          } else {
+            mistakes.push(QUIZ_DATA.find(raw => raw.id === q.id));
+          }
+        });
+
+        const wrong = total - correct;
+        const percent = Math.round((correct / total) * 100);
+
+        // Save to localStorage
+        if (session.target.type === 'block') {
+          const bId = session.target.blockId;
+          const prev = progressState.blocks[bId];
+          const bestCorrect = prev ? Math.max(prev.bestCorrect, correct) : correct;
+          progressState.blocks[bId] = {
+            completed: true,
+            bestCorrect: bestCorrect,
+            lastCorrect: correct
+          };
+          saveProgress();
+        } else if (session.target.type === 'exam') {
+          progressState.lastExam = {
+            correct: correct,
+            total: total,
+            percent: percent
+          };
+          saveProgress();
+        }
+
+        // Populate results view
+        document.getElementById('resultSubtitleBadge').textContent =
+          `${session.title} · ${session.checkMode === 'instant' ? 'Мгновенная проверка' : 'Проверка в конце'}`;
+        document.getElementById('resultHeadline').textContent = `Результат: ${correct} из ${total}`;
+        document.getElementById('resultPercentBig').textContent = `${percent}%`;
+        document.getElementById('resultCorrectCount').textContent = correct;
+        document.getElementById('resultWrongCount').textContent = wrong;
+        document.getElementById('resultTimeSpent').textContent = formatTime(session.elapsedSeconds);
+
+        let desc = 'Хорошая попытка! Просмотрите ошибки ниже и закрепите материал.';
+        if (percent >= 90) desc = 'Отличный результат! Материал усвоен на высоком уровне.';
+        else if (percent >= 75) desc = 'Хороший уровень подготовки. Обратите внимание на несколько допущенных ошибок.';
+        else if (percent < 50) desc = 'Рекомендуется повторить материал блока и пройти тестирование ещё раз.';
+        document.getElementById('resultDescription').textContent = desc;
+
+        const retryMistakesBtn = document.getElementById('retryMistakesBtn');
+        if (mistakes.length > 0) {
+          retryMistakesBtn.classList.remove('hidden');
+          retryMistakesBtn.onclick = () => openModeModal({ type: 'mistakes', questions: mistakes });
+        } else {
+          retryMistakesBtn.classList.add('hidden');
+        }
+
+        reviewFilter = 'all';
+        updateReviewFilterButtons();
+        renderReviewList();
+        showView('resultsView');
+        lucide.createIcons();
+      }
+
+      function updateReviewFilterButtons() {
+        document.querySelectorAll('.review-filter-btn').forEach(btn => {
+          const active = btn.dataset.reviewFilter === reviewFilter;
+          btn.className = active
+            ? 'review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white'
+            : 'review-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100';
+        });
+      }
+
+      function renderReviewList() {
+        if (!session) return;
+        const container = document.getElementById('reviewList');
+        container.innerHTML = '';
+
+        const filtered = session.questions.filter(q => {
+          const isRight = q.selectedIndex !== null && q.options[q.selectedIndex] === q.correctAnswer;
+          if (reviewFilter === 'correct') return isRight;
+          if (reviewFilter === 'wrong') return !isRight;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">
+              В этой категории вопросов нет.
+            </div>
+          `;
+          return;
+        }
+
+        filtered.forEach((q, idx) => {
+          const chosen = q.selectedIndex !== null ? q.options[q.selectedIndex] : null;
+          const isRight = chosen === q.correctAnswer;
+
+          const card = document.createElement('div');
+          card.className = `bg-white rounded-2xl border p-5 space-y-3 ${isRight ? 'border-emerald-200' : 'border-red-200'}`;
+
+          const badge = isRight
+            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">Верно</span>`
+            : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700">${chosen === null ? 'Не отвечен' : 'Ошибка'}</span>`;
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-500">Вопрос #${q.id}</span>
+              ${badge}
+            </div>
+            <div class="text-sm sm:text-base font-semibold text-slate-900 leading-snug">${escapeHtml(q.q)}</div>
+            <div class="space-y-1.5 text-xs sm:text-sm pt-1">
+              ${!isRight ? `
+                <div class="p-2.5 rounded-lg bg-red-50 border border-red-100 text-red-800">
+                  <span class="font-semibold">Ваш ответ:</span> ${chosen !== null ? escapeHtml(chosen) : 'Ответ не выбран'}
+                </div>
+              ` : ''}
+              <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-900">
+                <span class="font-semibold">Правильный ответ:</span> ${escapeHtml(q.correctAnswer)}
+              </div>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      // Confirmation Modal Helper
+      function openConfirmModal(title, text, onConfirm) {
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalText').textContent = text;
+        confirmCallback = onConfirm;
+        document.getElementById('confirmModal').classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function closeConfirmModal() {
+        document.getElementById('confirmModal').classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      // Wire up static controls
+      document.getElementById('brandHomeBtn').addEventListener('click', () => {
+        if (session && !document.getElementById('quizView').classList.contains('hidden')) {
+          openConfirmModal('Выйти в главное меню?', 'Текущая попытка не будет сохранена.', () => {
+            session = null;
+            renderDashboard();
+          });
+        } else {
+          session = null;
+          renderDashboard();
+        }
+      });
+
+      document.getElementById('resetProgressBtn').addEventListener('click', () => {
+        openConfirmModal('Сбросить весь прогресс?', 'Все результаты по блокам и экзамену будут удалены.', () => {
+          progressState = { blocks: {}, lastExam: null };
+          saveProgress();
+          session = null;
+          renderDashboard();
+        });
+      });
+
+      document.getElementById('startExamBtn').addEventListener('click', () => {
+        openModeModal({ type: 'exam' });
+      });
+
+      document.getElementById('closeModeModalBtn').addEventListener('click', closeModeModal);
+      document.getElementById('modeModal').addEventListener('click', (e) => {
+        if (e.target.id === 'modeModal') closeModeModal();
+      });
+
+      document.getElementById('chooseInstantBtn').addEventListener('click', () => startSession('instant'));
+      document.getElementById('chooseDeferredBtn').addEventListener('click', () => startSession('deferred'));
+
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        const cb = confirmCallback;
+        closeConfirmModal();
+        if (cb) cb();
+      });
+
+      document.getElementById('exitQuizBtn').addEventListener('click', () => {
+        openConfirmModal('Выйти из теста?', 'Прогресс текущей сессии будет потерян.', () => {
+          session = null;
+          renderDashboard();
+        });
+      });
+
+      document.getElementById('finishEarlyBtn').addEventListener('click', () => {
+        if (!session) return;
+        const unanswered = session.questions.filter(q => q.selectedIndex === null).length;
+        if (unanswered > 0) {
+          openConfirmModal(
+            'Завершить тестирование?',
+            `Осталось вопросов без ответа: ${unanswered}. Завершить и перейти к результатам?`,
+            finishSession
+          );
+        } else {
+          finishSession();
+        }
+      });
+
+      document.getElementById('prevQuestionBtn').addEventListener('click', () => {
+        if (session && session.currentIndex > 0) {
+          session.currentIndex--;
+          renderQuiz();
+        }
+      });
+
+      document.getElementById('nextQuestionBtn').addEventListener('click', () => {
+        if (!session) return;
+        if (session.currentIndex < session.questions.length - 1) {
+          session.currentIndex++;
+          renderQuiz();
+        } else {
+          const unanswered = session.questions.filter(q => q.selectedIndex === null).length;
+          if (unanswered > 0) {
+            openConfirmModal(
+              'Завершить тестирование?',
+              `Осталось вопросов без ответа: ${unanswered}. Завершить и показать результат?`,
+              finishSession
+            );
+          } else {
+            finishSession();
+          }
+        }
+      });
+
+      document.getElementById('retrySameBtn').addEventListener('click', () => {
+        if (!session) return;
+        openModeModal(session.target);
+      });
+
+      document.getElementById('backToDashboardBtn').addEventListener('click', () => {
+        session = null;
+        renderDashboard();
+      });
+
+      document.querySelectorAll('.review-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          reviewFilter = btn.dataset.reviewFilter;
+          updateReviewFilterButtons();
+          renderReviewList();
+        });
+      });
+
+      // Проверка подписки и загрузка вопросов
+      let channelUrl = '';
+      const gate = document.getElementById('gateScreen');
+      const gateSubscribeBtn = document.getElementById('gateSubscribeBtn');
+      const gateCheckBtn = document.getElementById('gateCheckBtn');
+
+      function showGate(title, text, { subscribe = false, retry = false } = {}) {
+        document.getElementById('gateTitle').textContent = title;
+        document.getElementById('gateText').textContent = text;
+        gateSubscribeBtn.classList.toggle('hidden', !subscribe);
+        gateCheckBtn.classList.toggle('hidden', !retry);
+      }
+
+      async function checkAccess() {
+        if (!tg || !tg.initData) {
+          showGate('Откройте в Telegram', 'Этот тест работает только внутри Telegram. Откройте его через кнопку бота.');
+          return;
+        }
+        gateCheckBtn.disabled = true;
+        gateCheckBtn.textContent = 'Проверяем…';
+        try {
+          const response = await fetch('/api/questions', {
+            headers: { Authorization: 'tma ' + tg.initData },
+            cache: 'no-store'
+          });
+          const body = await response.json().catch(() => ({}));
+
+          if (response.ok) {
+            QUIZ_DATA = body.questions;
+            buildBlocks();
+            renderDashboard();
+            gate.classList.add('hidden');
+          } else if (body.error === 'not_subscribed') {
+            channelUrl = body.channelUrl || '';
+            showGate('Подпишитесь на канал', 'Доступ к тесту открыт только подписчикам. Подпишитесь и нажмите «Проверить подписку».', { subscribe: !!channelUrl, retry: true });
+          } else if (body.error === 'invalid_init_data') {
+            showGate('Сессия устарела', 'Закройте мини-приложение и откройте его заново через бота.');
+          } else {
+            showGate('Не удалось проверить подписку', 'Попробуйте ещё раз чуть позже.', { retry: true });
+          }
+        } catch (e) {
+          showGate('Нет соединения', 'Проверьте интернет и попробуйте ещё раз.', { retry: true });
+        } finally {
+          gateCheckBtn.disabled = false;
+          gateCheckBtn.textContent = 'Проверить подписку';
+        }
+      }
+
+      gateSubscribeBtn.addEventListener('click', () => {
+        if (/^https:\/\/t\.me\//.test(channelUrl)) tg.openTelegramLink(channelUrl);
+        else tg.openLink(channelUrl);
+      });
+      gateCheckBtn.addEventListener('click', checkAccess);
+
+      // Initialize app on load
+      if (tg) {
+        tg.ready();
+        tg.expand();
+      }
+      lucide.createIcons();
+      checkAccess();
+    })();
+  </script>
+</body>
+</html>
