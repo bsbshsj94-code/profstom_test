@@ -10,7 +10,10 @@ const PORT = process.env.PORT || 3000;
 const INIT_DATA_MAX_AGE_SEC = 24 * 60 * 60;
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const questions = require('./public/questions.json');
+const fs = require("fs");
+const questions = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "public", "questions.json"), "utf8")
+);
 
 if (!BOT_TOKEN || !CHANNEL_ID) {
   console.warn('ВНИМАНИЕ: не заданы TELEGRAM_BOT_TOKEN и/или TELEGRAM_CHANNEL_ID. Тест будет недоступен.');
