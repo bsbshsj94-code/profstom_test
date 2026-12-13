@@ -11,9 +11,16 @@ const INIT_DATA_MAX_AGE_SEC = 24 * 60 * 60;
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const fs = require("fs");
-const questions = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "public", "questions.json"), "utf8")
-);
+const questionPaths = [
+  path.join(PUBLIC_DIR, 'questions.json'),
+  path.join(__dirname, 'public', 'questions.json'),
+  path.join(__dirname, 'questions.json')
+];
+const questionsFile = questionPaths.find((p) => fs.existsSync(p));
+if (!questionsFile) {
+  throw new Error('Не найден questions.json ни по одному пути: ' + questionPaths.join(', '));
+}
+const questions = JSON.parse(fs.readFileSync(questionsFile, 'utf8'));
 
 if (!BOT_TOKEN || !CHANNEL_ID) {
   console.warn('ВНИМАНИЕ: не заданы TELEGRAM_BOT_TOKEN и/или TELEGRAM_CHANNEL_ID. Тест будет недоступен.');
