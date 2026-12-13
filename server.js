@@ -14,6 +14,8 @@ const fs = require("fs");
 const questionPaths = [
   path.join(PUBLIC_DIR, 'questions.json'),
   path.join(__dirname, 'public', 'questions.json'),
+  path.join(__dirname, '..', 'public', 'questions.json'),
+  path.join(process.cwd(), 'public', 'questions.json'),
   path.join(__dirname, 'questions.json')
 ];
 const questionsFile = questionPaths.find((p) => fs.existsSync(p));
